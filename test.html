@@ -1007,7 +1007,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_bsq_tehlili', STORE='kv';
 const TOTAL=100;
-const APP_VER='3.9.0 · 02.12.2026';
+const APP_VER='3.9.1 · 02.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -1335,8 +1335,6 @@ function vHome(){
   const lb=S.lastBackup||0;
   const un=BK.perm==='unsupported';
   if(IS_WEB&&INSTALL_EV) h+=`<div class="note info" style="display:flex;align-items:center;gap:12px">${ic('download',20)}<span style="flex:1"><b>Proqramı bu cihaza quraşdırın.</b> Ana ekranda / masaüstündə ikon yaranacaq, internetsiz də işləyəcək.</span><button class="btn sm pri" onclick="installApp()">Quraşdır</button></div>`;
-  if(S.exams.length&&!(BK.dir&&BK.perm==='granted')&&Date.now()-lb>(un?7:14)*864e5) h+=un?`<div class="note warn" style="display:flex;align-items:center;gap:12px">${ic('shield',20)}<span style="flex:1">${lb?`Son ehtiyat nüsxədən ${Math.floor((Date.now()-lb)/864e5)} gün keçib.`:'Hələ ehtiyat nüsxə götürülməyib.'} Planşet itsə və ya xarab olsa, məlumatlar itməsin — nüsxəni Google Drive-a və ya WhatsApp-a göndərin.</span><button class="btn sm pri" onclick="shareBackup()">${ic('download')}${canShareFiles()?'Paylaş':'Yüklə'}</button></div>`
-    :`<div class="note warn" style="display:flex;align-items:center;gap:12px">${ic('shield',20)}<span style="flex:1">${lb?'Son ehtiyat nüsxədən 14 gündən çox keçib.':'Hələ ehtiyat nüsxə yüklənməyib.'} Ən rahatı: Tənzimləmələrdə avtomatik ehtiyat nüsxə qovluğu seçin.</span><button class="btn sm pri" onclick="go('settings')">${ic('shield')}Qovluq seç</button></div>`;
   if(!(hasInfo&&hasSt&&hasEx)){
     h+=`<div class="card"><h2><span class="hic">${ic('list')}</span>Başlamaq üçün</h2><ol class="steps">
       <li class="${hasInfo?'done':''}"><a href="#" onclick="go('class');return false">Sinif məlumatlarını</a> doldurun: məktəb, sinif, müəllim.</li>
@@ -2396,7 +2394,7 @@ const HELP=[
   ['Nəticələrin daxil edilməsi',['“Nəticələr” tabında qapalı sualın xanasına basın: boş → yaşıl + (düz) → qırmızı − (səhv) → boş (yazmayıb).','Açıq suallarda (sarı sütunlar) xanaya şagirdin topladığı balı yazın, məsələn 3. + tam bal, - isə 0 yazır.','Klaviatura: + düz, - səhv, Delete boş, oxlarla hərəkət. Sətrin sonundakı ✓ boş xanaların hamısını + edir.','Gəlməyən şagird üçün “Yox” işarəsini qoyun — o, hesablamaya daxil olmur.']],
   ['Təhlil və hesabatlar',['“Təhlil və hesabat” tabında orta bal, müvəffəqiyyət və keyfiyyət faizi, standartlar və suallar üzrə təhlil görünür.','Hesabatı PDF, Word (DOCX) və ya rəsmi Excel formasında yükləyin. PDF/DOCX-də hansı bölmələrin olacağını açılan pəncərədə seçirsiniz.','“Avtomatik mətn yarat” nəticə və təklifləri hazırlayır.','“Yekun hesabat” — I yarımil, II yarımil və illik yekun; “Şagird kartı” — bir şagirdin bütün fənlər üzrə nəticələri (valideyn görüşü üçün).']],
   ['Hesablama qaydaları',['Qiymət: 0–30 bal “2”, 31–60 “3”, 61–80 “4”, 81–100 “5” (Tənzimləmələrdə dəyişmək olar).','Müvəffəqiyyət faizi = “3”, “4”, “5” alanlar / iştirak edənlər × 100. Keyfiyyət faizi = “4”, “5” alanlar / iştirak edənlər × 100.','Yarımillik bal = KSQ-ların orta balı × 40% + BSQ balı × 60% (çəkilər Tənzimləmələrdə dəyişdirilir).']],
-  ['Məlumatların qorunması',['Məlumatlar kompüterdəki brauzerdə saxlanılır. Brauzerdə “sayt məlumatlarını təmizlə” etməyin.','Proqramı həmişə eyni brauzerdə açın (Chrome və Edge məlumatları ayrı saxlayır). Bir kompüterdən iki müəllim istifadə edirsə, hər biri ayrı Windows istifadəçisi və ya ayrı Chrome profili ilə işləməlidir.','Avtomatik ehtiyat nüsxə aktiv olsun. Kompüter dəyişəndə: Tənzimləmələr → “Ehtiyat nüsxədən bərpa et” → adında “_son” olan faylı seçin.']]
+  ['Məlumatların qorunması',['Məlumatlar hər dəyişiklikdən sonra avtomatik buluda yazılır — istənilən kompüterdən və ya planşetdən öz e-poçt və parolunuzla daxil olub işə davam edə bilərsiniz.','Parolunuzu heç kimə verməyin. Unutsanız, giriş pəncərəsində “Parolu unutmusunuz?” ilə yeniləyin.','İstəsəniz, Tənzimləmələr → “Ehtiyat nüsxəni yüklə” ilə məlumatlarınızın surətini fayl kimi də saxlaya bilərsiniz.']]
 ];
 function vHelp(){
   return `<div class="top"><div><div class="crumb">Kömək · Versiya ${APP_VER}</div><h1>Təlimat</h1></div><span class="sp"></span><button class="btn pri" onclick="rbRun(0,helpPdf)">${ic('pdf')}Təlimatı PDF kimi yüklə</button></div>
@@ -2422,8 +2420,8 @@ function renderWiz(){
     `<h2>Şagird siyahısı</h2><p class="muted">Siyahını Excel-dən və ya Word-dən kopyalayıb aşağıya yapışdırın. Hər sətirdə bir şagird olsun.</p>
      <textarea class="inp" id="wzList" style="min-height:260px" placeholder="Abbasov Murad&#10;Əliyeva Leyla&#10;Babayev Nihad&#10;..." oninput="$('#wzCnt').textContent=this.value.split(/\\r?\\n/).map(cleanName).filter(Boolean).length">${esc(d.list)}</textarea>
      <div class="muted small" style="margin-top:8px"><b id="wzCnt">${d.list.split(/\r?\n/).map(cleanName).filter(Boolean).length}</b> şagird · sətrin əvvəlindəki nömrələr avtomatik silinir. Sonra da əlavə etmək olar.</div>`,
-    `<h2>Məlumatlarınız qorunsun</h2><p class="muted">Proqram işinizin nüsxəsini seçdiyiniz qovluğa özü yazacaq. Kompüter xarab olsa belə, məlumatlar itməyəcək. Ən yaxşısı <b>OneDrive</b> qovluğudur.</p>
-     <div class="bkbox">${BK.perm==='unsupported'?`<div class="note info">Bu cihazda avtomatik qovluq yoxdur. Ehtiyat nüsxəni vaxtaşırı “Tənzimləmələr → Ehtiyat nüsxəni paylaş” ilə Google Drive-a və ya WhatsApp-a göndərin — proqram xatırladacaq.</div>`:BK.dir&&BK.perm==='granted'?`<div class="note okb" style="margin:0">✓ Qovluq seçildi: <b>${esc(BK.dir.name)}</b></div>`:`<button class="btn pri" style="padding:12px 20px;font-size:15px" onclick="wzBackup()">${ic('folder')}Qovluq seç</button><div class="muted small" style="margin-top:8px">Bu addımı keçə bilərsiniz, sonra Tənzimləmələrdə də etmək olar.</div>`}</div>`
+    `<h2>Məlumatlarınız qorunur</h2><p class="muted">Proqram işinizi hər dəyişiklikdən sonra avtomatik olaraq <b>buluda</b> yazır. Kompüter xarab olsa belə, başqa cihazdan hesabınıza daxil olub işə davam edə bilərsiniz.</p>
+     <div class="bkbox"><div class="note okb" style="margin:0">✓ Məlumatlar buludda saxlanılır — heç nə etməyə ehtiyac yoxdur.</div></div>`
   ];
   r.innerHTML=`<div class="ov wiz"><div class="modal" style="width:min(620px,100%)"><div class="mh" style="display:flex;align-items:center;gap:12px"><span>Proqramın qurulması</span><span class="sp" style="flex:1"></span><div class="wdots">${dots}</div></div>
     <div class="mb">${pages[st]}</div>
@@ -2447,6 +2445,7 @@ const BK={dir:null,perm:'none',last:0,timer:null,busy:false};
 async function kvGet(k){ if(IDB_DEAD) return null; try{ const db=await idb(); return await new Promise(res=>{ const t=setTimeout(()=>{ IDB_DEAD=true; console.warn('IndexedDB oxumur — localStorage istifadə olunur'); res(null); },3000); try{ const q=db.transaction(STORE).objectStore(STORE).get(k); q.onsuccess=()=>{ clearTimeout(t); res(q.result??null); }; q.onerror=()=>{ clearTimeout(t); res(null); }; }catch(e){ clearTimeout(t); res(null); } }); }catch(e){ return null; } }
 async function kvSet(k,v){ if(IDB_DEAD) return; try{ const db=await idb(); await new Promise(res=>{ const tm=setTimeout(res,3000); try{ const t=db.transaction(STORE,'readwrite'); t.objectStore(STORE).put(v,k); t.oncomplete=()=>{ clearTimeout(tm); res(); }; t.onerror=()=>{ clearTimeout(tm); res(); }; t.onabort=()=>{ clearTimeout(tm); res(); }; }catch(e){ clearTimeout(tm); res(); } }); }catch(e){} }
 async function bkInit(){
+  BK.dir=null; BK.perm='cloud'; return; /* v3.9.1: məlumatlar buludda — avtomatik qovluq nüsxəsi söndürülüb */
   if(!window.showDirectoryPicker){ BK.perm='unsupported'; return; }
   BK.dir=await kvGet('backupDir'); BK.last=(await kvGet('backupLast'))||0;
   if(BK.dir){ try{ BK.perm=await BK.dir.queryPermission({mode:'readwrite'}); }catch(e){ BK.perm='prompt'; } }
@@ -2487,21 +2486,14 @@ async function bkWrite(){
 async function bkNow(){ if(await bkWrite()) { toast('Ehtiyat nüsxə qovluğa yazıldı','ok'); if(U.view==='settings') render(); } }
 const hm=t=>{ const d=new Date(t); return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 function bkFoot(){ const el=document.getElementById('bkFoot'); if(!el) return;
-  el.innerHTML= BK.dir&&BK.perm==='granted' ? `<i style="background:#22c55e"></i>Ehtiyat: ${BK.last?hm(BK.last).slice(11):'—'} · ${esc(BK.dir.name)}`
-   : BK.dir ? `<i style="background:#f59e0b"></i>Ehtiyat: icazə lazımdır` : `<i style="background:#64748b"></i>Avtomatik ehtiyat söndürülüb`; }
+  el.innerHTML=`<i style="background:#22c55e"></i>Məlumatlar buludda saxlanılır`; }
 function bkBanner(){
   if(BK.dir&&BK.perm!=='granted') return `<div class="bka" id="bkAsk"><span class="bka-ic">${ic('shield',22)}</span><span style="flex:1;line-height:1.45"><b>Məlumatlarınızı qorumaq üçün bir klik</b><br><span class="small">Nüsxələr “${esc(BK.dir.name)}” qovluğuna özü yazılacaq. Chrome soruşanda <b>“İcazə ver”</b> seçin${'' /* */}; “Hər dəfə icazə ver” seçimi görünsə, onu seçin — bir daha soruşulmayacaq.</span></span><button class="btn bka-btn" onclick="bkGrant()">${ic('shield',16)}Bir kliklə qoru</button></div>`;
   return '';
 }
 function bkCard(){
-  const st = BK.perm==='unsupported' ? ['Əl ilə','lv-mid'] : !BK.dir ? ['Söndürülüb','lv-mid'] : BK.perm==='granted' ? ['Aktiv','lv-hi'] : ['İcazə gözləyir','lv-mid'];
-  return `<div class="card"><h2><span class="hic">${ic('shield')}</span>Avtomatik ehtiyat nüsxə <span class="chip ${st[1]}" style="margin-left:4px">${st[0]}</span></h2>
-    <p class="muted small" style="margin-top:-4px;line-height:1.6;${BK.perm==='unsupported'?'display:none':''}">Bir dəfə qovluq seçin. Proqram hər dəyişiklikdən bir neçə saniyə sonra nüsxəni həmin qovluğa <b>özü yazır</b>: adında <b>“_son”</b> olan fayl həmişə ən son vəziyyətdir, gündəlik fayllardan isə son 30 gün saxlanılır. OneDrive və ya Google Drive qovluğunu seçsəniz, nüsxələr buluda da gedəcək.</p>
-    ${BK.perm==='unsupported'?`<div class="note info" style="line-height:1.55">Bu cihazda (planşet/telefon) qovluğa avtomatik yazmaq mümkün deyil. Əvəzində ehtiyat nüsxəni <b>həftədə bir dəfə</b> Google Drive-a, WhatsApp-a (özünüzə) və ya Telegram-a göndərin — proqram xatırladacaq.${BK.last||S.lastBackup?`<br>Son nüsxə: <b>${hm(S.lastBackup||BK.last)}</b>`:''}</div><button class="btn pri" onclick="shareBackup()">${ic('download')}${canShareFiles()?'Ehtiyat nüsxəni paylaş':'Ehtiyat nüsxəni yüklə'}</button>`:
-    BK.dir?`<div class="row" style="margin-bottom:12px;gap:18px"><div><label class="f" style="margin:0">Qovluq</label><b style="display:inline-flex;align-items:center;gap:6px">${ic('folder',16)}${esc(BK.dir.name)}</b></div><div><label class="f" style="margin:0">Son nüsxə</label><b>${BK.last?hm(BK.last):'—'}</b></div></div>
-      <div class="row">${BK.perm==='granted'?`<button class="btn pri" onclick="bkNow()">${ic('download')}İndi saxla</button>`:`<button class="btn pri" onclick="bkGrant()">${ic('shield')}İcazə ver</button>`}
-      <button class="btn" onclick="bkChoose()">Qovluğu dəyiş</button><button class="btn danger" onclick="bkOff()">Söndür</button></div>`
-    :`<button class="btn pri" onclick="bkChoose()">${ic('folder')}Qovluq seç və aktivləşdir</button>`}
+  return `<div class="card"><h2><span class="hic">${ic('shield')}</span>Məlumatların saxlanması <span class="chip lv-hi" style="margin-left:4px">Bulud</span></h2>
+    <p class="muted small" style="margin-top:-4px;line-height:1.6">Bütün məlumatlarınız hər dəyişiklikdən dərhal sonra <b>buluda</b> (Firebase) yazılır. Hansı kompüterdən və ya planşetdən hesabınıza daxil olsanız, məlumatlar orada olacaq. Ayrıca qovluq seçməyə ehtiyac yoxdur.</p>
   </div>`;
 }
 
@@ -2520,7 +2512,7 @@ function vSettings(){
     <div class="row"><span>KSQ ortalaması</span><input class="inp" id="semW" style="width:70px" value="${S.semW??40}"><span>% + BSQ</span><b id="semB">${100-(S.semW??40)}%</b><button class="btn sm" onclick="saveSemW()">Yadda saxla</button></div>
     <p class="muted small" style="line-height:1.55">Müvəffəqiyyət faizi = "3", "4", "5" alanların sayı / iştirak edənlər × 100<br>Keyfiyyət faizi = "4", "5" alanların sayı / iştirak edənlər × 100</p></div>
   <div>${bkCard()}<div class="card"><h2><span class="hic">${ic('download')}</span>Əl ilə ehtiyat nüsxə</h2>
-    <p class="muted small" style="margin-top:-4px;line-height:1.55">Nüsxəni fayl kimi yükləyin (məsələn fləş karta) və ya əvvəlki nüsxədən bərpa edin. Avtomatik qovluqdakı adında “_son” olan fayldan da bərpa etmək olar.</p>
+    <p class="muted small" style="margin-top:-4px;line-height:1.55">Könüllü: istəsəniz, məlumatlarınızın surətini fayl kimi kompüterə yükləyib saxlaya bilərsiniz. Köhnə versiyadan qalan ehtiyat nüsxə faylından da bərpa etmək olar.</p>
     <div class="row"><button class="btn pri" onclick="backup()">${ic('download')}Ehtiyat nüsxəni yüklə</button><label class="btn" style="margin:0">${ic('upload')}Ehtiyat nüsxədən bərpa et<input type="file" accept=".json" hidden onchange="restore(this)"></label></div>
     <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
     <button class="btn" onclick="openWizard()" style="margin-bottom:16px">${ic('sparkles')}Quraşdırma sehrbazını yenidən aç</button>

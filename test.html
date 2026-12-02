@@ -2486,7 +2486,7 @@ async function bkWrite(){
 async function bkNow(){ if(await bkWrite()) { toast('Ehtiyat nüsxə qovluğa yazıldı','ok'); if(U.view==='settings') render(); } }
 const hm=t=>{ const d=new Date(t); return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 function bkFoot(){ const el=document.getElementById('bkFoot'); if(!el) return;
-  el.innerHTML=`<i style="background:#22c55e"></i>Məlumatlar buludda saxlanılır`; }
+  el.innerHTML=''; el.style.display='none'; }
 function bkBanner(){
   if(BK.dir&&BK.perm!=='granted') return `<div class="bka" id="bkAsk"><span class="bka-ic">${ic('shield',22)}</span><span style="flex:1;line-height:1.45"><b>Məlumatlarınızı qorumaq üçün bir klik</b><br><span class="small">Nüsxələr “${esc(BK.dir.name)}” qovluğuna özü yazılacaq. Chrome soruşanda <b>“İcazə ver”</b> seçin${'' /* */}; “Hər dəfə icazə ver” seçimi görünsə, onu seçin — bir daha soruşulmayacaq.</span></span><button class="btn bka-btn" onclick="bkGrant()">${ic('shield',16)}Bir kliklə qoru</button></div>`;
   return '';

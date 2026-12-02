@@ -1007,7 +1007,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_bsq_tehlili', STORE='kv';
 const TOTAL=100;
-const APP_VER='3.9.4 · 03.12.2026';
+const APP_VER='3.9.5 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -2644,6 +2644,7 @@ async function cloudBoot(){
   try{
     const [p,a]=await Promise.all([userRef(u.uid).get({source:'server'}), FDB.collection('admins').doc(u.uid).get({source:'server'}).catch(()=>null)]);
     CL.admin=!!(a&&a.exists);
+    if(!CL.admin){ const rl=await FDB.collection('roles').doc(u.uid).get({source:'server'}).catch(()=>null); if(rl&&rl.exists&&rl.data().role==='muavin'){ cloudScreen('Bu müavin hesabıdır',`<b>${esc(u.email||'')}</b> müavin hesabıdır. Məktəbin nəticələrinə baxmaq üçün <b>KSQ Məktəb Paneli PRO</b>-nu açın.<br><a href="https://rahmansharifov.github.io/ksq_panel/" target="_blank">rahmansharifov.github.io/ksq_panel</a><br><span class="muted small">Müəllim kimi işləmək üçün başqa hesabla daxil olun.</span>`,`<button class="btn" onclick="FAUTH.signOut().then(()=>location.reload())">Başqa hesabla daxil ol</button><a class="btn pri" href="https://rahmansharifov.github.io/ksq_panel/">Paneli aç</a>`,'shield'); return false; } }
     if(p.exists) CL.profile=p.data();
     else { CL.profile=Object.assign({name:u.displayName||'',school:'',email:u.email,created:Date.now()},oldLicLocal()?{oldLic:oldLicLocal()}:{}); await userRef(u.uid).set(CL.profile); }
     const up={last:Date.now(),ver:APP_VER.split(' ')[0]}; if(!CL.profile.oldLic&&oldLicLocal()) up.oldLic=oldLicLocal(); if(CL.profile.email!==u.email) up.email=u.email;

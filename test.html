@@ -1007,7 +1007,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_bsq_tehlili', STORE='kv';
 const TOTAL=100;
-const APP_VER='3.9.3 · 03.12.2026';
+const APP_VER='3.9.4 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -2742,16 +2742,17 @@ function licGate(force){
 /* ---------- Admin paneli (yalnız admins kolleksiyasındakı hesab) ---------- */
 const dtF=t=>{ if(!t) return '—'; const d=new Date(t); return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear(); };
 async function admLoad(){ if(!CL.admin) return; CL.adm=Object.assign(CL.adm||{},{loading:true}); render();
-  try{ const [us,ls]=await Promise.all([FDB.collection('users').get({source:'server'}),FDB.collection('licenses').get({source:'server'})]);
-    const lic={}; ls.forEach(d=>lic[d.id]=d.data());
-    CL.adm={users:us.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>(b.created||0)-(a.created||0)),lic,q:CL.adm.q||'',at:Date.now()};
-  }catch(e){ CL.adm={users:[],lic:{},err:e.code||e.message,q:''}; }
+  try{ const [us,ls,rs,ss]=await Promise.all([FDB.collection('users').get({source:'server'}),FDB.collection('licenses').get({source:'server'}),FDB.collection('roles').get({source:'server'}).catch(()=>null),FDB.collection('schools').get({source:'server'}).catch(()=>null)]);
+    const lic={}, roles={}; ls.forEach(d=>lic[d.id]=d.data()); if(rs) rs.forEach(d=>roles[d.id]=d.data());
+    const schools=ss?ss.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'az')):[];
+    CL.adm={users:us.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>(b.created||0)-(a.created||0)),lic,roles,schools,q:CL.adm.q||'',fs:CL.adm.fs||'',at:Date.now()};
+  }catch(e){ CL.adm={users:[],lic:{},roles:{},schools:[],err:e.code||e.message,q:''}; }
   if(U.view==='admin') render(); }
 function admLicState(l){ if(!l) return {t:'Lisenziya yoxdur',c:'var(--bad)'}; if(!l.exp) return {t:'Müddətsiz',c:'var(--ok)'}; const d=Math.ceil((new Date(l.exp+'T23:59:59').getTime()-Date.now())/864e5);
   return d<=0?{t:`Bitib (${expF(l.exp)})`,c:'var(--bad)'}:{t:`${expF(l.exp)}-dək · ${d} gün`,c:d<=14?'#d97706':'var(--ok)'}; }
 function vAdmin(){ if(!CL.admin) return vHome(); const A=CL.adm;
   if(!A||A.loading&&!A.users){ if(!A) setTimeout(admLoad,0); return `<div class="top"><h1>Admin paneli</h1></div><div class="card muted">Yüklənir…</div>`; }
-  const q=lnorm(A.q||''), list=A.users.filter(u=>!q||lnorm([u.name,u.school,u.email,u.cls].join(' ')).includes(q));
+  const q=lnorm(A.q||''), R=A.roles||{}, SC=A.schools||[], scN=id=>{ const x=SC.find(s=>s.id===id); return x?x.name:''; }, list=A.users.filter(u=>(!q||lnorm([u.name,u.school,u.email,u.cls,scN((R[u.uid]||{}).sid)].join(' ')).includes(q))&&(!A.fs||(A.fs==='-'?!(R[u.uid]||{}).sid:(R[u.uid]||{}).sid===A.fs)));
   const nLic=A.users.filter(u=>{ const l=A.lic[u.uid]; return l&&(!l.exp||new Date(l.exp+'T23:59:59')>new Date()); }).length;
   return `<div class="top"><h1>Admin paneli</h1><div class="row"><button class="btn" onclick="admLoad()">${ic('sort')}Yenilə</button><button class="btn pri" onclick="admBackupAll()">${ic('download')}Bütün müəllimlərin ehtiyat nüsxəsi</button><label class="btn" style="margin:0">${ic('upload')}Müəllimi nüsxədən bərpa et<input type="file" accept=".json" hidden onchange="admRestoreFile(this)"></label></div></div>
   ${A.err?`<div class="note warn">Siyahı oxunmadı: ${esc(A.err)}</div>`:''}
@@ -2759,14 +2760,15 @@ function vAdmin(){ if(!CL.admin) return vHome(); const A=CL.adm;
     <div class="card" style="margin:0"><div class="muted small">Müəllimlər</div><div style="font-size:26px;font-weight:800">${A.users.length}</div></div>
     <div class="card" style="margin:0"><div class="muted small">Aktiv lisenziya</div><div style="font-size:26px;font-weight:800;color:var(--ok)">${nLic}</div></div>
     <div class="card" style="margin:0"><div class="muted small">Lisenziyasız</div><div style="font-size:26px;font-weight:800;color:var(--bad)">${A.users.length-nLic}</div></div></div>
-  <div class="card"><div class="row" style="margin-bottom:10px"><input class="inp" style="max-width:360px" placeholder="Axtar: ad, məktəb, e-poçt…" value="${esc(A.q||'')}" oninput="CL.adm.q=this.value;clearTimeout(window._aq);window._aq=setTimeout(()=>{render();const i=document.querySelector('#main input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"><span class="muted small">${list.length} nəfər</span></div>
-  <div style="overflow:auto"><table class="t"><thead><tr><th>№</th><th>Müəllim</th><th>Məktəb / sinif</th><th>Şagird · Qiym.</th><th>Qeydiyyat · Son giriş</th><th>Lisenziya</th><th></th></tr></thead><tbody>
+  ${admSchoolsCard()}
+  <div class="card"><div class="row" style="margin-bottom:10px"><input class="inp" style="max-width:360px" placeholder="Axtar: ad, məktəb, e-poçt…" value="${esc(A.q||'')}" oninput="CL.adm.q=this.value;clearTimeout(window._aq);window._aq=setTimeout(()=>{render();const i=document.querySelector('#main input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"><select class="inp" style="max-width:240px" onchange="CL.adm.fs=this.value;render()"><option value="">Bütün məktəblər</option>${SC.map(x=>`<option value="${esc(x.id)}"${A.fs===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}<option value="-"${A.fs==='-'?' selected':''}>Məktəbə bağlanmayanlar</option></select><span class="muted small">${list.length} nəfər</span></div>
+  <div style="overflow:auto"><table class="t"><thead><tr><th>№</th><th>Müəllim</th><th>Məktəb / sinif</th><th>Bağlı məktəb · rol</th><th>Şagird · Qiym.</th><th>Qeydiyyat · Son giriş</th><th>Lisenziya</th><th></th></tr></thead><tbody>
   ${list.map((u,i)=>{ const l=A.lic[u.uid], s=admLicState(l), me=u.uid===CL.user.uid;
     return `<tr><td>${i+1}</td><td><b>${esc(u.name||'—')}</b>${me?' <span class="muted small">(siz)</span>':''}<br><span class="muted small">${esc(u.email||'')}</span></td>
-    <td>${esc(u.school||'—')}${u.cls?`<br><span class="muted small">${esc(u.cls)} sinfi</span>`:''}</td><td>${u.st??'—'} · ${u.ex??'—'}</td>
+    <td>${esc(u.school||'—')}${u.cls?`<br><span class="muted small">${esc(u.cls)} sinfi</span>`:''}${u.kind==='panel'?' <span class="chip lv-mid" style="font-size:11px">Panel</span>':''}</td><td>${admRoleCell(u)}</td><td>${u.st??'—'} · ${u.ex??'—'}</td>
     <td class="small">${dtF(u.created)}<br><span class="muted">${dtF(u.last)}${u.ver?' · v'+esc(u.ver):''}</span></td>
     <td><b style="color:${s.c}">${l?`№${lnoF(l.no)} · `:''}${s.t}</b>${u.oldLic&&!l?`<br><span class="muted small">Köhnə kod: №${lnoF(u.oldLic.no)}${u.oldLic.exp?', '+expF(u.oldLic.exp)+'-dək':', müddətsiz'}</span>`:''}</td>
-    <td style="white-space:nowrap"><button class="btn sm pri" onclick="admLic('${u.uid}')">${ic('shield',14)}Lisenziya</button> <button class="btn sm" onclick="admView('${u.uid}')">${ic('search',14)}Bax</button>${me?'':` <button class="btn sm danger" title="Müəllimi sistemdən sil" onclick="admDel('${u.uid}')">Sil</button>`}</td></tr>`; }).join('')||`<tr><td colspan="7" class="muted">Heç kim tapılmadı</td></tr>`}
+    <td style="white-space:nowrap"><button class="btn sm pri" onclick="admLic('${u.uid}')">${ic('shield',14)}Lisenziya</button> <button class="btn sm" onclick="admView('${u.uid}')">${ic('search',14)}Bax</button>${me?'':` <button class="btn sm danger" title="Müəllimi sistemdən sil" onclick="admDel('${u.uid}')">Sil</button>`}</td></tr>`; }).join('')||`<tr><td colspan="8" class="muted">Heç kim tapılmadı</td></tr>`}
   </tbody></table></div></div>
   <p class="muted small">“Bax” — müəllimin siniflərini və nəticələrini yalnız baxış rejimində açır; orada edilən dəyişikliklər yazılmır.</p>`; }
 function admNextNo(){ const A=CL.adm; let m=0; Object.values(A.lic).forEach(l=>m=Math.max(m,+l.no||0)); A.users.forEach(u=>{ if(u.oldLic) m=Math.max(m,+u.oldLic.no||0); }); return m+1; }
@@ -2843,9 +2845,34 @@ function admDel(uid){ const A=CL.adm, u=A.users.find(x=>x.uid===uid); if(!u||uid
 async function admDelDo(uid,nm){ try{ toast('Silinir…');
     let cur=null; try{ cur=await cloudRead(uid); }catch(e){}
     if(cur) download(new Blob([JSON.stringify({app:'ksq-bsq-tehlili',exported:new Date().toISOString(),note:'Silinmədən əvvəl',state:JSON.parse(cur.js)})],{type:'application/json'}),`KSQ_BSQ_silinen_${fileSafe(nm)}_${today()}.json`);
-    const ds=await dataRef(uid).get({source:'server'}); const b=FDB.batch(); ds.forEach(d=>b.delete(d.ref)); b.delete(userRef(uid)); b.delete(FDB.collection('licenses').doc(uid)); await b.commit();
+    const ds=await dataRef(uid).get({source:'server'}); const b=FDB.batch(); ds.forEach(d=>b.delete(d.ref)); b.delete(userRef(uid)); b.delete(FDB.collection('licenses').doc(uid)); b.delete(FDB.collection('roles').doc(uid)); await b.commit();
     toast(`${nm} sistemdən silindi`,'ok'); admLoad();
   }catch(e){ modal({title:'Silinmədi',cancel:'',ok:'Bağla',body:`<div style="line-height:1.55">${e&&e.code==='permission-denied'?'Firebase icazə vermədi. Firestore → Rules bölməsində yeni qaydaları dərc etdiyinizi yoxlayın.':esc(e.code||e.message||String(e))}</div>`}); } }
+/* ---------- Məktəblər və rollar (müavin paneli üçün) — v3.9.4 ----------
+   schools/{sid}: {name}; roles/{uid}: {role:'teacher'|'muavin', sid} — yalnız admin yazır.
+   Müavin öz məktəbinə bağlı müəllimlərin nəticələrini KSQ Məktəb Paneli PRO-da canlı görür. */
+function admSchoolsCard(){ const A=CL.adm, SC=A.schools||[], R=A.roles||{};
+  const cnt=(sid,role)=>Object.values(R).filter(r=>r.sid===sid&&(role?r.role===role:r.role!=='muavin')).length;
+  return `<div class="card"><h2 style="display:flex;align-items:center;gap:8px"><span class="hic">${ic('home')}</span>Məktəblər <span class="muted small" style="font-weight:400">· müavin paneli üçün</span><span style="flex:1"></span><button class="btn sm pri" onclick="admSchoolEdit()">+ Məktəb əlavə et</button></h2>
+    ${SC.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${SC.map(x=>`<span class="chip" style="padding:6px 10px;cursor:pointer" title="Adını dəyiş / sil" onclick="admSchoolEdit('${x.id}')"><b>${esc(x.name)}</b> · ${cnt(x.id)} müəllim · ${cnt(x.id,'muavin')} müavin</span>`).join('')}</div>`:'<div class="muted small">Hələ məktəb yoxdur. Məktəb əlavə edin, sonra cədvəldə müəllimləri və müavini həmin məktəbə bağlayın.</div>'}
+    <p class="muted small" style="margin:10px 0 0;line-height:1.55">Müavin: “Bağlı məktəb · rol” sütununda rolu <b>Müavin</b> seçin və ona “Lisenziya” verin — o, KSQ Məktəb Paneli PRO-da həmin məktəbin müəllimlərinin nəticələrini canlı görəcək.</p></div>`; }
+function admRoleCell(u){ const A=CL.adm, r=(A.roles||{})[u.uid]||{}, SC=A.schools||[];
+  return `<div style="display:grid;gap:4px;min-width:150px"><select class="inp" style="height:30px;padding:2px 6px" onchange="admSetRole('${u.uid}',{sid:this.value})"><option value="">— məktəb yox —</option>${SC.map(x=>`<option value="${esc(x.id)}"${r.sid===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <select class="inp" style="height:30px;padding:2px 6px" onchange="admSetRole('${u.uid}',{role:this.value})"${r.sid?'':' disabled'}><option value="teacher"${r.role!=='muavin'?' selected':''}>Müəllim</option><option value="muavin"${r.role==='muavin'?' selected':''}>Müavin</option></select></div>`; }
+function admSetRole(uid,ch){ const A=CL.adm, cur=(A.roles||{})[uid]||{}, nx=Object.assign({role:cur.role||'teacher',sid:cur.sid||''},ch);
+  const ref=FDB.collection('roles').doc(uid);
+  const op=nx.sid?ref.set({role:nx.role==='muavin'?'muavin':'teacher',sid:nx.sid,at:Date.now(),by:CL.user.email}):ref.delete();
+  op.then(()=>{ if(nx.sid) A.roles[uid]={role:nx.role==='muavin'?'muavin':'teacher',sid:nx.sid}; else delete A.roles[uid]; render(); toast('Yadda saxlanıldı','ok'); })
+    .catch(e=>{ toast('Yazılmadı: '+(e.code==='permission-denied'?'Firestore qaydalarını yeniləyin':(e.code||e.message)),'err'); render(); }); }
+function admSchoolEdit(sid){ const A=CL.adm, x=sid?(A.schools||[]).find(s=>s.id===sid):null, used=sid?Object.values(A.roles||{}).filter(r=>r.sid===sid).length:0;
+  modal({title:x?'Məktəb':'Məktəb əlavə et',ok:'Yadda saxla',body:`<label class="f">Məktəbin adı</label><input class="inp" id="scN" value="${esc(x&&x.name||'')}" placeholder="məs. 274 №-li tam orta məktəb">
+    ${x?`<div class="row" style="margin-top:12px"><span class="muted small" style="flex:1">${used} nəfər bu məktəbə bağlıdır.</span><button class="btn sm danger" type="button" onclick="admSchoolDel('${sid}')">Məktəbi sil</button></div>`:''}`,
+    onOk:r=>{ const nm=r.querySelector('#scN').value.trim(); if(!nm){ toast('Adı yazın','err'); return false; }
+      const ref=x?FDB.collection('schools').doc(sid):FDB.collection('schools').doc();
+      ref.set({name:nm,at:Date.now()},{merge:true}).then(()=>{ toast('Məktəb yadda saxlanıldı','ok'); admLoad(); }).catch(e=>toast('Yazılmadı: '+(e.code==='permission-denied'?'Firestore qaydalarını yeniləyin':(e.code||e.message)),'err')); }}); }
+function admSchoolDel(sid){ const A=CL.adm, used=Object.entries(A.roles||{}).filter(([k,r])=>r.sid===sid);
+  if(used.length){ toast(`Əvvəlcə ${used.length} nəfəri bu məktəbdən ayırın`,'err'); return; }
+  FDB.collection('schools').doc(sid).delete().then(()=>{ const m=document.getElementById('modalRoot'); if(m) m.innerHTML=''; toast('Məktəb silindi'); admLoad(); }).catch(e=>toast('Alınmadı: '+(e.code||e.message),'err')); }
 function admExit(){ if(!CL.mine) return; S=CL.mine; CL.mine=null; go('admin'); }
 function viewBanner(){ return S&&S._view?`<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('search',20)}<span style="flex:1"><b>Baxış rejimi: ${esc(S._view.name)}</b> — bu müəllimin məlumatlarına baxırsınız. Dəyişikliklər yazılmır.</span><button class="btn sm pri" onclick="admExit()">Admin panelinə qayıt</button></div>`:''; }
 

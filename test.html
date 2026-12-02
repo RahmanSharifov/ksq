@@ -1007,7 +1007,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_bsq_tehlili', STORE='kv';
 const TOTAL=100;
-const APP_VER='3.9.1 · 02.12.2026';
+const APP_VER='3.9.2 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -2747,7 +2747,7 @@ function vAdmin(){ if(!CL.admin) return vHome(); const A=CL.adm;
   if(!A||A.loading&&!A.users){ if(!A) setTimeout(admLoad,0); return `<div class="top"><h1>Admin paneli</h1></div><div class="card muted">Yüklənir…</div>`; }
   const q=lnorm(A.q||''), list=A.users.filter(u=>!q||lnorm([u.name,u.school,u.email,u.cls].join(' ')).includes(q));
   const nLic=A.users.filter(u=>{ const l=A.lic[u.uid]; return l&&(!l.exp||new Date(l.exp+'T23:59:59')>new Date()); }).length;
-  return `<div class="top"><h1>Admin paneli</h1><div class="row"><button class="btn" onclick="admLoad()">${ic('sort')}Yenilə</button></div></div>
+  return `<div class="top"><h1>Admin paneli</h1><div class="row"><button class="btn" onclick="admLoad()">${ic('sort')}Yenilə</button><button class="btn pri" onclick="admBackupAll()">${ic('download')}Bütün müəllimlərin ehtiyat nüsxəsi</button><label class="btn" style="margin:0">${ic('upload')}Müəllimi nüsxədən bərpa et<input type="file" accept=".json" hidden onchange="admRestoreFile(this)"></label></div></div>
   ${A.err?`<div class="note warn">Siyahı oxunmadı: ${esc(A.err)}</div>`:''}
   <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px">
     <div class="card" style="margin:0"><div class="muted small">Müəllimlər</div><div style="font-size:26px;font-weight:800">${A.users.length}</div></div>
@@ -2784,6 +2784,53 @@ async function admView(uid){ const u=CL.adm.users.find(x=>x.uid===uid); toast('A
     const r=uid===CL.user.uid?{js:JSON.stringify(CL.mine||S)}:await cloudRead(uid); if(!r){ toast('Bu müəllim hələ məlumat daxil etməyib','err'); return; }
     if(!S._view) CL.mine=S; S=normalize(Object.assign(defaultState(),JSON.parse(r.js))); delete S._stdSynced; S.setupDone=true; S._view={uid,name:u&&u.name||u&&u.email||''}; go('home');
   }catch(e){ toast('Açılmadı: '+(e.code||e.message),'err'); } }
+/* ---------- Ümumi ehtiyat nüsxə və bərpa (v3.9.2) ---------- */
+const ADM_PROF=['name','school','email','cls','st','ex','created','last','ver','oldLic'];
+async function admBackupAll(){ const A=CL.adm; if(!A||!A.users){ toast('Siyahı hələ yüklənməyib','err'); return; }
+  if(A.busy) return; A.busy=true; const out=[], bad=[]; let k=0;
+  try{ for(const u of A.users){ k++; toast(`Ehtiyat nüsxə: ${k}/${A.users.length} — ${u.name||u.email||''}`);
+      let st=null; try{ const r=u.uid===CL.user.uid&&!S._view?{js:JSON.stringify(S)}:(u.uid===CL.user.uid&&CL.mine?{js:JSON.stringify(CL.mine)}:await cloudRead(u.uid)); st=r?JSON.parse(r.js):null; }catch(e){ bad.push((u.name||u.email||u.uid)+': '+(e.code||e.message)); }
+      const prof={}; ADM_PROF.forEach(f=>{ if(u[f]!==undefined) prof[f]=u[f]; });
+      out.push({uid:u.uid,profile:prof,license:A.lic[u.uid]||null,state:st}); }
+    const data={app:'ksq-bsq-hami',ver:APP_VER,exported:new Date().toISOString(),by:CL.user.email,count:out.length,teachers:out};
+    download(new Blob([JSON.stringify(data)],{type:'application/json'}),`KSQ_BSQ_HAMI_${today()}.json`);
+    if(bad.length) modal({title:'Bəzi müəllimlərin məlumatı oxunmadı',cancel:'',ok:'Bağla',body:`<div style="line-height:1.55">Fayl yükləndi, amma bu müəllimlərin məlumatı daxil edilmədi:<br>${bad.map(esc).join('<br>')}<br><br>İnterneti yoxlayıb yenidən cəhd edin.</div>`});
+    else toast(`Hazırdır: ${out.length} müəllimin məlumatı bir faylda yükləndi`,'ok');
+  }finally{ A.busy=false; } }
+function admRestoreFile(inp){ const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return; const A=CL.adm; if(!A||!A.users){ toast('Siyahı hələ yüklənməyib','err'); return; }
+  const rd=new FileReader(); rd.onload=()=>{ let d; try{ d=JSON.parse(rd.result); }catch(e){ toast('Fayl oxunmadı — JSON deyil','err'); return; }
+    let items=[];
+    if(d&&d.app==='ksq-bsq-hami'&&Array.isArray(d.teachers)) items=d.teachers.filter(t=>t&&t.state).map(t=>({uid:t.uid,label:`${t.profile&&t.profile.name||'—'} · ${t.profile&&t.profile.email||''} · ${t.profile&&t.profile.cls?t.profile.cls+' sinfi':''}`,state:t.state}));
+    else if(d&&d.state&&(d.app==='ksq-bsq-tehlili'||d.state.students)) items=[{uid:null,label:`Tək müəllim nüsxəsi (${d.exported?dtF(Date.parse(d.exported)):'tarixsiz'})`,state:d.state}];
+    else if(d&&(d.students||d.exams)) items=[{uid:null,label:'Tək müəllim nüsxəsi',state:d}];
+    if(!items.length){ toast('Bu faylda bərpa ediləcək müəllim məlumatı yoxdur','err'); return; }
+    const when=d.exported?dtF(Date.parse(d.exported)):'';
+    const opt=items.map((t,i)=>`<option value="${i}">${esc(t.label)}</option>`).join('');
+    const tgt=A.users.map(u=>`<option value="${u.uid}">${esc(u.name||'—')} · ${esc(u.email||'')}${u.cls?' · '+esc(u.cls)+' sinfi':''}</option>`).join('');
+    modal({title:'Müəllimi nüsxədən bərpa et',ok:'Bərpa et',danger:true,wide:620,body:`<div style="line-height:1.55">
+      <span class="muted small">Fayl: ${esc(f.name)}${when?' · '+when:''}</span>
+      <label class="f" style="margin-top:10px">Nüsxədəki müəllim</label><select class="inp" id="arSrc">${opt}</select>
+      <label class="f" style="margin-top:10px">Kimin hesabına yazılsın</label><select class="inp" id="arDst">${tgt}</select>
+      <div id="arInfo" class="muted small" style="margin-top:8px"></div>
+      <div class="note warn" style="margin-top:12px">Seçilən müəllimin <b>hazırkı</b> məlumatları nüsxədəki ilə əvəz olunacaq. Təhlükəsizlik üçün əvvəlcə onun hazırkı məlumatı ayrıca fayl kimi kompüterinizə yüklənəcək. Müəllimin proqramı açıqdırsa, ondan səhifəni yeniləməsini istəyin.</div></div>`,
+      onOk:r=>{ const t=items[+r.querySelector('#arSrc').value], uid=r.querySelector('#arDst').value; admRestoreDo(t,uid); }});
+    const src=document.getElementById('arSrc'), dst=document.getElementById('arDst'), info=document.getElementById('arInfo');
+    const sync=()=>{ const t=items[+src.value]; if(t.uid&&A.users.some(u=>u.uid===t.uid)) dst.value=t.uid; const st=t.state||{}; info.textContent=`Nüsxədə: ${(st.students||[]).length} şagird, ${(st.exams||[]).length} qiymətləndirmə`; };
+    src.addEventListener('change',sync); sync();
+  }; rd.readAsText(f); }
+async function admRestoreDo(t,uid){ const A=CL.adm, u=A.users.find(x=>x.uid===uid), nm=u&&(u.name||u.email)||uid;
+  try{ toast('Bərpa olunur…');
+    const st=normalize(Object.assign(defaultState(),t.state)); delete st._view; delete st._broken; delete st._stdSynced; st.setupDone=true;
+    const js=JSON.stringify(st);
+    let cur=null; try{ cur=await cloudRead(uid); }catch(e){}
+    if(cur) download(new Blob([JSON.stringify({app:'ksq-bsq-tehlili',exported:new Date().toISOString(),note:'Bərpadan əvvəlki vəziyyət',state:JSON.parse(cur.js)})],{type:'application/json'}),`KSQ_BSQ_berpadan_evvel_${fileSafe(nm)}_${today()}.json`);
+    const self=uid===CL.user.uid;
+    if(self){ if(S._view) admExit(); clearTimeout(CL.t); CL.t=null; }
+    const r=await cloudWrite(uid,js,cur?cur.meta.n:0);
+    if(self){ CL.n=r.n; CL.updated=r.updated; CL.lastJs=js; toast('Məlumatlarınız bərpa olundu — səhifə yenilənir','ok'); setTimeout(()=>location.reload(),1200); return; }
+    toast(`${nm} — məlumatlar bərpa olundu`,'ok'); admLoad();
+  }catch(e){ const pd=e&&e.code==='permission-denied';
+    modal({title:'Bərpa alınmadı',cancel:'',ok:'Bağla',body:`<div style="line-height:1.55">${pd?'Firebase başqa müəllimin hesabına yazmağa icazə vermədi. Firestore → Rules bölməsində admin üçün yazma icazəsini əlavə etmək lazımdır.':esc(e.code||e.message||String(e))}</div>`}); } }
 function admExit(){ if(!CL.mine) return; S=CL.mine; CL.mine=null; go('admin'); }
 function viewBanner(){ return S&&S._view?`<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('search',20)}<span style="flex:1"><b>Baxış rejimi: ${esc(S._view.name)}</b> — bu müəllimin məlumatlarına baxırsınız. Dəyişikliklər yazılmır.</span><button class="btn sm pri" onclick="admExit()">Admin panelinə qayıt</button></div>`:''; }
 

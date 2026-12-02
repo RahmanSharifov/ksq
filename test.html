@@ -1007,7 +1007,7 @@ const maxName=()=>Math.max(8,...S.students.map(x=>String(x.name).length));
 const ordS=g=>({1:'-ci',2:'-ci',3:'-cü',4:'-cü'}[g]||'-ci');
 const DBN='ksq_bsq_tehlili', STORE='kv';
 const TOTAL=100;
-const APP_VER='3.9.2 · 03.12.2026';
+const APP_VER='3.9.3 · 03.12.2026';
 
 /* ================= KÖMƏKÇİLƏR ================= */
 const $=s=>document.querySelector(s);
@@ -2549,7 +2549,7 @@ function restore(inp){ const f=inp.files[0]; if(!f) return; const r=new FileRead
   confirmBox('Bərpa et',`Ehtiyat nüsxədə ${st.students.length} şagird, ${st.exams.length} qiymətləndirmə var. Hazırkı məlumatlar əvəz olunsun?${has?'<br><br><span class="muted small">Təhlükəsizlik üçün əvvəlcə hazırkı məlumatların nüsxəsi avtomatik yüklənəcək.</span>':''}`,()=>{ if(has) backup(); S=normalize(Object.assign(defaultState(),st)); delete S._stdSynced; S.setupDone=true; save(); licSync(); render(); $('#wizRoot')?.remove(); go('home'); toast('Məlumatlar bərpa edildi','ok'); },'Bərpa et');
   }catch(e){ toast('Fayl düzgün deyil','err'); } }; r.readAsText(f); inp.value=''; }
 function wipe(){ modal({title:'Bütün məlumatları sil',danger:true,ok:'Sil',body:`<p style="margin-top:0;line-height:1.55">Bütün şagirdlər, standartlar və nəticələr silinəcək. Təsdiq üçün aşağıya <b>SİL</b> yazın.</p><input class="inp" id="wipeIn">`,
-  onOk:r=>{ if(r.querySelector('#wipeIn').value.trim().toLocaleUpperCase('az')!=='SİL'){ toast('Təsdiq sözü düzgün deyil','err'); return false; } S=defaultState(); save(); go('home'); toast('Məlumatlar silindi'); }}); }
+  onOk:r=>{ if(r.querySelector('#wipeIn').value.trim().toLocaleUpperCase('az')!=='SİL'){ toast('Təsdiq sözü düzgün deyil','err'); return false; } S=defaultState(); if(CL.admin) S.setupDone=true; save(); go(CL.admin?'admin':'home'); toast('Məlumatlar silindi'); }}); }
 
 /* ================= LİSENZİYA ================= */
 const LIC_PHONE='051 349 10 79', TRIAL_DAYS=7;
@@ -2628,11 +2628,17 @@ let OLD_LIC=null;
 function oldLicLocal(){ if(OLD_LIC!==null) return OLD_LIC||null; let l=null; try{ l=JSON.parse(localStorage.getItem('ksq_lic')||'null'); }catch(e){}
   OLD_LIC=(l&&oldLicValid(l))?{no:lnoN(l.no),exp:l.exp||'',name:l.name,school:l.school}:false; return OLD_LIC||null; }
 
+/* Hesab Firebase-də silinib və ya bağlanıbsa, köhnə giriş artıq qəbul edilmir */
+const AUTH_GONE=['auth/user-not-found','auth/user-disabled','auth/user-token-expired','auth/invalid-user-token'];
+async function authAlive(u){ try{ await u.reload(); await u.getIdToken(true); return true; }catch(e){ return !AUTH_GONE.includes(e&&e.code); } }
+function goneScreen(){ cloudScreen('Hesab bağlanıb','Bu hesab silinib və ya bağlanıb, ona görə proqrama giriş dayandırıldı.<br>Başqa hesabla daxil olmaq üçün <b>“Daxil ol”</b> düyməsini basın.<br><span class="muted small">Sual üçün: Rəhman Şərifov, '+LIC_PHONE+' (WhatsApp).</span>','<button class="btn pri" onclick="location.reload()">Daxil ol</button>','shield'); }
+setInterval(async()=>{ if(!CL.user||!navigator.onLine) return; if(!(await authAlive(CL.user))){ clearTimeout(CL.t); CL.user=null; try{ await FAUTH.signOut(); }catch(e){} goneScreen(); } },10*60*1000);
 async function cloudBoot(){
   if(!navigator.onLine||typeof firebase==='undefined'){ offlineScreen(); return false; }
   try{ if(!firebase.apps.length) firebase.initializeApp(FB_CFG); FAUTH=firebase.auth(); FAUTH.languageCode='az'; FDB=firebase.firestore(); }catch(e){ cloudFailScreen('Bulud xidməti başlamadı',e); return false; }
   try{ OLD_LIC=null; const l=await kvGet('license'); if(l&&oldLicValid(l)) OLD_LIC={no:lnoN(l.no),exp:l.exp||'',name:l.name,school:l.school}; }catch(e){}
   let u=await new Promise(res=>{ const un=FAUTH.onAuthStateChanged(x=>{ un(); res(x); }); });
+  if(u&&!(await authAlive(u))){ try{ await FAUTH.signOut(); }catch(e){} goneScreen(); return false; }
   if(!u) u=await loginScreen();
   CL.user=u; document.getElementById('cloudRoot')?.remove();
   try{
@@ -2760,7 +2766,7 @@ function vAdmin(){ if(!CL.admin) return vHome(); const A=CL.adm;
     <td>${esc(u.school||'—')}${u.cls?`<br><span class="muted small">${esc(u.cls)} sinfi</span>`:''}</td><td>${u.st??'—'} · ${u.ex??'—'}</td>
     <td class="small">${dtF(u.created)}<br><span class="muted">${dtF(u.last)}${u.ver?' · v'+esc(u.ver):''}</span></td>
     <td><b style="color:${s.c}">${l?`№${lnoF(l.no)} · `:''}${s.t}</b>${u.oldLic&&!l?`<br><span class="muted small">Köhnə kod: №${lnoF(u.oldLic.no)}${u.oldLic.exp?', '+expF(u.oldLic.exp)+'-dək':', müddətsiz'}</span>`:''}</td>
-    <td style="white-space:nowrap"><button class="btn sm pri" onclick="admLic('${u.uid}')">${ic('shield',14)}Lisenziya</button> <button class="btn sm" onclick="admView('${u.uid}')">${ic('search',14)}Bax</button></td></tr>`; }).join('')||`<tr><td colspan="7" class="muted">Heç kim tapılmadı</td></tr>`}
+    <td style="white-space:nowrap"><button class="btn sm pri" onclick="admLic('${u.uid}')">${ic('shield',14)}Lisenziya</button> <button class="btn sm" onclick="admView('${u.uid}')">${ic('search',14)}Bax</button>${me?'':` <button class="btn sm danger" title="Müəllimi sistemdən sil" onclick="admDel('${u.uid}')">Sil</button>`}</td></tr>`; }).join('')||`<tr><td colspan="7" class="muted">Heç kim tapılmadı</td></tr>`}
   </tbody></table></div></div>
   <p class="muted small">“Bax” — müəllimin siniflərini və nəticələrini yalnız baxış rejimində açır; orada edilən dəyişikliklər yazılmır.</p>`; }
 function admNextNo(){ const A=CL.adm; let m=0; Object.values(A.lic).forEach(l=>m=Math.max(m,+l.no||0)); A.users.forEach(u=>{ if(u.oldLic) m=Math.max(m,+u.oldLic.no||0); }); return m+1; }
@@ -2831,6 +2837,15 @@ async function admRestoreDo(t,uid){ const A=CL.adm, u=A.users.find(x=>x.uid===ui
     toast(`${nm} — məlumatlar bərpa olundu`,'ok'); admLoad();
   }catch(e){ const pd=e&&e.code==='permission-denied';
     modal({title:'Bərpa alınmadı',cancel:'',ok:'Bağla',body:`<div style="line-height:1.55">${pd?'Firebase başqa müəllimin hesabına yazmağa icazə vermədi. Firestore → Rules bölməsində admin üçün yazma icazəsini əlavə etmək lazımdır.':esc(e.code||e.message||String(e))}</div>`}); } }
+function admDel(uid){ const A=CL.adm, u=A.users.find(x=>x.uid===uid); if(!u||uid===CL.user.uid) return; const nm=u.name||u.email||uid;
+  modal({title:'Müəllimi sistemdən sil',danger:true,ok:'Sil',body:`<div style="line-height:1.55"><b>${esc(nm)}</b> (${esc(u.email||'')}) — bütün məlumatları (sinif, şagirdlər, nəticələr) və lisenziyası buluddan silinəcək. Əvvəlcə onun məlumatı fayl kimi kompüterinizə yüklənəcək.<br><br>Təsdiq üçün <b>SİL</b> yazın:<input class="inp" id="adIn" style="margin-top:6px"><div class="muted small" style="margin-top:8px">Qeyd: girişi tam bağlamaq üçün Firebase → Authentication bölməsində də hesabı silin və ya “Disable” edin.</div></div>`,
+    onOk:r=>{ if(r.querySelector('#adIn').value.trim().toLocaleUpperCase('az')!=='SİL'){ toast('Təsdiq sözü düzgün deyil','err'); return false; } admDelDo(uid,nm); }}); }
+async function admDelDo(uid,nm){ try{ toast('Silinir…');
+    let cur=null; try{ cur=await cloudRead(uid); }catch(e){}
+    if(cur) download(new Blob([JSON.stringify({app:'ksq-bsq-tehlili',exported:new Date().toISOString(),note:'Silinmədən əvvəl',state:JSON.parse(cur.js)})],{type:'application/json'}),`KSQ_BSQ_silinen_${fileSafe(nm)}_${today()}.json`);
+    const ds=await dataRef(uid).get({source:'server'}); const b=FDB.batch(); ds.forEach(d=>b.delete(d.ref)); b.delete(userRef(uid)); b.delete(FDB.collection('licenses').doc(uid)); await b.commit();
+    toast(`${nm} sistemdən silindi`,'ok'); admLoad();
+  }catch(e){ modal({title:'Silinmədi',cancel:'',ok:'Bağla',body:`<div style="line-height:1.55">${e&&e.code==='permission-denied'?'Firebase icazə vermədi. Firestore → Rules bölməsində yeni qaydaları dərc etdiyinizi yoxlayın.':esc(e.code||e.message||String(e))}</div>`}); } }
 function admExit(){ if(!CL.mine) return; S=CL.mine; CL.mine=null; go('admin'); }
 function viewBanner(){ return S&&S._view?`<div class="note warn" style="display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5">${ic('search',20)}<span style="flex:1"><b>Baxış rejimi: ${esc(S._view.name)}</b> — bu müəllimin məlumatlarına baxırsınız. Dəyişikliklər yazılmır.</span><button class="btn sm pri" onclick="admExit()">Admin panelinə qayıt</button></div>`:''; }
 
@@ -3118,7 +3133,7 @@ const bootTimer=()=>setTimeout(()=>{ if(!BOOT.ok&&!BOOT.wait) bootFail('Proqram 
   BOOT.cur='Ekranın çəkilməsi'; try{ render(); BOOT.ok=true; }catch(e){ console.error(e); bootFail('Ekran çəkilmədi: '+(e&&e.message||e)); return; }
   if(S._broken) bootFail('Yadda saxlanmış məlumat oxunmadı.');
   else if(IDB_DEAD) setTimeout(()=>toast('Brauzer yaddaşı cavab vermir — məlumat ehtiyat yaddaşdan açıldı. Ehtiyat nüsxə alın.','err'),800);
-  try{ if(!licGate()&&!S.setupDone) openWizard(); }catch(e){ console.error(e); }
+  try{ if(CL.admin){ if(!S.setupDone){ S.setupDone=true; save(); } if(!S.students.length) go('admin'); } else if(!licGate()&&!S.setupDone) openWizard(); }catch(e){ console.error(e); }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   if(!S._broken){ if(CL.migrated) cloudFlush(); else CL.profKey=null, profSync(); cloudWatch(); }
 })();
